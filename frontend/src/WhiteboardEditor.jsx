@@ -525,19 +525,42 @@ export default function WhiteboardEditor({ document, currentUser, onBack, onTitl
     };
   };
 
-  useEffect(() => {
-    const onWindowMove = (e) => {
-      const drag = dragStateRef.current;
-      if (!drag || drag.mode !== "move-note") return;
-      const current = yElementsRef.current?.get(drag.targetId);
-      if (!current) return;
+  
+useEffect(() => {
+  const onWindowMove = (e) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.mode !== "move-note") return;
 
-      const dx = (e.clientX - drag.startClient.x) / viewport.zoom;
-      const dy = (e.clientY - drag.startClient.y) / viewport.zoom;
-      drag.startClient = { x: e.clientX, y: e.clientY };
+    const current = yElementsRef.current?.get(drag.targetId);
+    if (!current) return;
 
-      upsertYElement({ ...current, x: current.x + dx, y: current.y + dy });
-    };
+    const dx = (e.clientX - drag.startClient.x) / viewport.zoom;
+    const dy = (e.clientY - drag.startClient.y) / viewport.zoom;
+
+    drag.startClient = { x: e.clientX, y: e.clientY };
+
+    upsertYElement({
+      ...current,
+      x: current.x + dx,
+      y: current.y + dy,
+    });
+  };
+
+  const onWindowUp = () => {
+    dragStateRef.current = null;
+  };
+
+  window.addEventListener("pointermove", onWindowMove);
+  window.addEventListener("pointerup", onWindowUp);
+  window.addEventListener("pointercancel", onWindowUp);
+
+  return () => {
+    window.removeEventListener("pointermove", onWindowMove);
+    window.removeEventListener("pointerup", onWindowUp);
+    window.removeEventListener("pointercancel", onWindowUp);
+  };
+}, [viewport.zoom]);
+
 
     const onWindowUp = () => {
       if (dragStateRef.current?.mode === "move-note") {
